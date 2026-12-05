@@ -1,0 +1,87 @@
+---
+pagetitle: "Data Aggregation"
+---
+
+```{r}
+#| include: FALSE
+# Setting the include chunk option to false will prevent this chunk from
+#   having any effect on the rendered report
+
+# Set the default value of the echo chunk option to false to prevent code
+#   from being echoed to the report unless it is explicitly overridden
+#   in a given chunk.
+# Set the default value of the results chunk option to "asis" to prevent any
+#   text sent to output within the chunk from being reformatted before being
+#   interpreted as markdown.
+knitr::opts_chunk$set(echo = FALSE, results = "asis")
+
+```
+
+
+
+```{r}
+rm(list=ls())
+```
+
+
+```{r 1}
+
+library(dplyr)
+library(tidyverse)
+library(tidyr)
+```
+
+```{r 2}
+
+#calls the Spectral_Data folder that contains all of the Spectra Data csv files per country. 
+list_of_spectral <- list.files(
+  path = "../1_input/Spectral_Data", 
+  pattern = "*.csv", 
+  full.names = TRUE
+)
+
+# Stack all files on top of each other
+all_spectral <- list_of_spectral %>% 
+  map_df(~read_csv(.)) %>%
+  
+  # The original csv files have a column "Num" that only relates to the numerical ordering of soil samples relative to each csv. This becomes inherently arbitrary as each sample has a unique SSN. This line removes the Num column from each csv file.
+  select(-Num)%>%
+  
+  # The original "Zimbambwe.csv" file has a different country name from Sophie's spectral data. This line renames "Zimbambwe" to "Zimbabwe" and stores this new df in object "all_spectral_n".
+  mutate(Country = replace_values(Country,
+    from = "Zimbambwe",
+    to = "Zimbabwe"
+    )
+  )
+
+# QC; if this chunk was executed as expected, the Country column should display "Zimbabwe" instead of "Zimbambwe". 
+all_spectral |> 
+  count(Country)
+
+
+```
+
+
+```{r 3}
+
+# 1. Path to the folder for sophie_data
+folder_path <- "../1_input/"
+
+# 1. Load sophie_data
+sophie_data <- read.csv(paste0(folder_path, "afsis_ref_updated9.csv"))
+
+
+# 3. Assign sophie_data as anchor file. Add in all_spectral SSN's that are only present in sophie_data
+    final_combined <- left_join(sophie_data, all_spectral)
+    
+# names(final_combined)
+# 
+# final_combined |>
+#   select(SSN, Country.y, Country.x, Depth.y, Depth.x, m601.7) |>
+#   filter(Country.x != Country.y)
+    
+summary(final_combined$m601.7)
+
+```
+
+
