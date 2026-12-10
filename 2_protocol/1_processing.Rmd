@@ -67,20 +67,20 @@ all_spectral |>
 # 1. Path to the folder for sophie_data
 folder_path <- "../1_input/"
 
-# 1. Load sophie_data
-sophie_data <- read.csv(paste0(folder_path, "afsis_ref_updated9.csv"))
+# 1. Load geochemical data that Sophie cleaned into an object called "geochem_data"
+geochem_data <- read.csv(paste0(folder_path, "afsis_ref_updated9.csv"))
 
 
-# 3. Assign sophie_data as anchor file. Add in all_spectral SSN's that are only present in sophie_data
-    final_combined <- left_join(sophie_data, all_spectral)
+# 3. Assign geochem_data as anchor file. Add in all_spectral SSN's that are only present in geochem_data
+    spec_gc_rawcombined <- left_join(geochem_data, all_spectral)
     
-# names(final_combined)
+# names(spec_gc_rawcombined)
 # 
-# final_combined |>
+# spec_gc_rawcombined |>
 #   select(SSN, Country.y, Country.x, Depth.y, Depth.x, m601.7) |>
 #   filter(Country.x != Country.y)
     
-summary(final_combined$m601.7)
+summary(spec_gc_rawcombined$m601.7)
 
 ```
 
