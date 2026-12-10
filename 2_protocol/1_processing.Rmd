@@ -24,7 +24,24 @@ rm(list=ls())
 ```
 
 
+```{r}
+#install packages needed to execute the following code. only installs if package is not already installed.
+
+install_packages_if_missing <- function(pkgs) {
+  missing_pkgs <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]
+  if (length(missing_pkgs) > 0) {
+    install.packages(missing_pkgs)
+  }
+}
+
+#packages
+install_packages_if_missing(c("dplyr", "tidyverse", "tidyr"))
+
+```
+
+
 ```{r 1}
+#load packages needed for following code
 
 library(dplyr)
 library(tidyverse)
@@ -35,7 +52,7 @@ library(tidyr)
 
 #calls the Spectral_Data folder that contains all of the Spectra Data csv files per country. 
 list_of_spectral <- list.files(
-  path = "../1_input/Spectral_Data", 
+  path = "./1_input/Spectral_Data", 
   pattern = "*.csv", 
   full.names = TRUE
 )
@@ -65,10 +82,10 @@ all_spectral |>
 ```{r 3}
 
 # 1. Path to the folder for sophie_data
-folder_path <- "../1_input/"
+geochemfolder_path <- "./1_input/GeoChem_Data/"
 
 # 1. Load geochemical data that Sophie cleaned into an object called "geochem_data"
-geochem_data <- read.csv(paste0(folder_path, "afsis_ref_updated9.csv"))
+geochem_data <- read.csv(paste0(geochemfolder_path, "afsis_ref_updated9.csv"))
 
 
 # 3. Assign geochem_data as anchor file. Add in all_spectral SSN's that are only present in geochem_data
