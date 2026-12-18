@@ -1,1 +1,3 @@
-Before running any scripts, your RStudio must be set to "Current Working Directory", or else the scripts will not work. To do this, open the project file, open the 1_processing.Rmd and 2_metadata.Rmd files, open the Knit dropdown menu in the Source pane toolbar, click on Knit Directory, and click on Current Working Directory.
+Before running any scripts, your RStudio must be set to "Current Working Directory", or else the scripts will not work. To do this, open .\2_protocol\2_protocol.Rproj, open .\2_protocol\1_processing.Rmd and .\2_protocol\2_metadata.Rmd files, open the Knit dropdown menu in the Rmd Source Pane Toolbar, click on Knit Directory, and click on Current Working Directory.
+
+To produce the data product, run .\2_protocol\1_processing.R script followed by the .\2_protocol\2_metadata.R script. Then, open .\4_product\readme.html to view human-readable documentation.
