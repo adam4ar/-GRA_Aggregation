@@ -15,90 +15,436 @@ pagetitle: "Data Aggregation"
 #   interpreted as markdown.
 knitr::opts_chunk$set(echo = FALSE, results = "asis")
 
+# Create an environment to use for saving incremental metadata for later
+#   steps in the workflow.
+metadata <- new.env(parent = emptyenv())
 ```
 
+# Data aggregation
 
+This workflow aggregates the Africa Soil Information Service (AfSIS) Phase I soil geochemistry data assembled by von Fromm et al. 2026 with the AfSIS Phase I mid-infrared (MIR) spectral data. It produces ./3_incremental/processing_notes.html for a human-readable documentation of the code generation of ./2_protocol/1_processing.Rmd.
 
 ```{r}
-rm(list=ls())
-```
 
-
-```{r}
-#install packages needed to execute the following code. only installs if package is not already installed.
-
-install_packages_if_missing <- function(pkgs) {
-  missing_pkgs <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]
-  if (length(missing_pkgs) > 0) {
-    install.packages(missing_pkgs)
-  }
-}
-
-#packages
-install_packages_if_missing(c("dplyr", "tidyverse", "tidyr"))
-
-```
-
-
-```{r 1}
-#load packages needed for following code
-
+#load packages
 library(dplyr)
-library(tidyverse)
-library(tidyr)
+
+# Define the base name used for the data table and its column descriptions.
+product_name <- "afsis_geochemistry_mir"
 ```
 
-```{r 2}
+```{r}
+# Specify the folder containing the country files.
+sd_path_name <- "./1_input/Spectral_Data"
+```
 
-#calls the Spectral_Data folder that contains all of the Spectra Data csv files per country. 
+## Identify the original source files
+
+Creates objects for naming conventions of the input data, soruces, and files associated with the variables in this workflow. These objects will be used in ./2_protocol/2_metadata.Rmd.
+
+```{r identify-sources}
+# Creating objects to define the paths to the source files for organizing metadata in 2_metadata.Rmd.
+
+source_folder <- "./1_input/Variable_Description_Sources"
+metadata$sources <- list(
+  mir_notice = file.path(source_folder,
+    "0. Disclaimer.pdf"),
+  chemistry_codebook = file.path(source_folder,
+    "66BFOB.xml"),
+  detection_limits = file.path(source_folder,
+    "AfSIS I ICP Aqua regia Detection Limits.tab"),
+  limits_workbook = file.path(source_folder,
+    "AfSIS I ICP Aqua regia Detection Limits.xlsx"),
+  datarepresentative_analysis = file.path(source_folder,
+    "AfSIS_14C-main/Code/DataRepresentative_Analysis.R"),
+  data_analysis = file.path(source_folder,
+    "AfSIS_14C-main/Code/Data_Analysis.R"),
+  data_analysis_linearregression = file.path(source_folder,
+    "AfSIS_14C-main/Code/Data_Analysis_LinearRegression.R"),
+  data_analysis_randomforest = file.path(source_folder,
+    "AfSIS_14C-main/Code/Data_Analysis_RandomForest.R"),
+  data_mapping = file.path(source_folder,
+    "AfSIS_14C-main/Code/Data_Mapping.R"),
+  data_preparation = file.path(source_folder,
+    "AfSIS_14C-main/Code/Data_Preparation.R"),
+  extract_climate_zones = file.path(source_folder,
+    "AfSIS_14C-main/Code/Extract_Climate_Zones.R"),
+  gross_primary_productivity = file.path(source_folder,
+    "AfSIS_14C-main/Code/Gross_Primary_Productivity.R"),
+  load14c_data = file.path(source_folder,
+    "AfSIS_14C-main/Code/Load14C_Data.R"),
+  meanc_age = file.path(source_folder,
+    "AfSIS_14C-main/Code/MeanC_age.R"),
+  spectraldata_analysis = file.path(source_folder,
+    "AfSIS_14C-main/Code/SpectralData_Analysis.R"),
+  xrpd_14c_mineralfittings = file.path(source_folder,
+    "AfSIS_14C-main/Code/XRPD_14C_MineralFittings.R"),
+  afsis_gpp = file.path(source_folder,
+    "AfSIS_14C-main/Data/AfSIS_GPP.csv"),
+  afsis_longlat = file.path(source_folder,
+    "AfSIS_14C-main/Data/AfSIS_LongLat.csv"),
+  afsis_longlat_climatezones = file.path(source_folder,
+    "AfSIS_14C-main/Data/AfSIS_LongLat_ClimateZones.csv"),
+  afsis_mineral_fits = file.path(source_folder,
+    "AfSIS_14C-main/Data/AfSIS_Mineral_fits.csv"),
+  afsis_ref_14c = file.path(source_folder,
+    "AfSIS_14C-main/Data/AfSIS_Ref_14C.csv"),
+  afsis_soil_data = file.path(source_folder,
+    "AfSIS_14C-main/Data/AfSIS_Soil_Data.csv"),
+  afsis_xrpd_longlat = file.path(source_folder,
+    "AfSIS_14C-main/Data/AfSIS_XRPD_LongLat.csv"),
+  afsis_data_all = file.path(source_folder,
+    "AfSIS_14C-main/Data/AfSIS_data_all.csv"),
+  df_14c_tt = file.path(source_folder,
+    "AfSIS_14C-main/Data/df_14C_TT.csv"),
+  carbon_workflow = file.path(source_folder,
+    "AfSIS_14C-main/code.R"),
+  carbon_archive = file.path(source_folder,
+    "AfSIS_14C-main.zip"),
+  chemistry_original = file.path(source_folder,
+    "African archived samples September 2018.csv"),
+  wet_chemistry = file.path(source_folder,
+    "African archived samples September 2018.tab"),
+  carbon_supplement = file.path(source_folder,
+    "GCB-30-0-s001.docx"),
+  field_guide_2013 = file.path(source_folder,
+    "LDSF_Field_Guide.pdf"),
+  carbon_paper = file.path(source_folder,
+    "PMC11497269.1.pdf"),
+  mir_codebook = file.path(source_folder,
+    "QXCWP1.xml"),
+  model_paper = file.path(source_folder,
+    "JGR Biogeosciences - 2026 - Fromm - Evaluating Soil Carbon Models for Sub‐Saharan Africa  Revealing Knowledge Gaps in(1).pdf"),
+  model_supplement = file.path(source_folder,
+    "2026jg009726-sup-0001-supporting information si-s01(2).pdf"),
+  fit_century_mcmc = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/Fit_Century_MCMC.R"),
+  fit_mimics_mcmc = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/Fit_MIMICS_MCMC.R"),
+  fit_millennial = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/Fit_Millennial.Rmd"),
+  model_runs_analysis = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/Model_Runs_Analysis.R"),
+  rxeq = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/ODEs/RXEQ.R"),
+  derivs_century = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/ODEs/derivs_Century.R"),
+  derivs_v2_mm = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/ODEs/derivs_V2_MM.R"),
+  statisticalmodels_rf = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/StatisticalModels_RF.R"),
+  mimics_base_ftn = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/functions/MIMICS_MCMC_funcs/MIMICS_base_ftn.R"),
+  mimics_repeat_base = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/functions/MIMICS_MCMC_funcs/MIMICS_repeat_base.R"),
+  rxeq_ftn = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/functions/MIMICS_MCMC_funcs/RXEQ_ftn.R"),
+  mimics_calc_steady_state_pools = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/functions/MIMICS_calc_steady_state_pools.R"),
+  calc_tpars = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/functions/calc_Tpars.R"),
+  run_functions = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/functions/run_functions.R"),
+  run_functions_century = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/functions/run_functions_Century.R"),
+  mimics_parameters_sandbox_20231129 = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/parameters/MIMICS_parameters_sandbox_20231129.R"),
+  model_archive = file.path(source_folder,
+    "SSA_soils_workshop_models-v1.0.0(2).zip"),
+  laboratory_dictionary = file.path(source_folder,
+    "Variables_Description.tab"),
+  dictionary_workbook = file.path(source_folder,
+    "Variables_Description.xlsx"),
+  technical_specs = file.path(source_folder,
+    "afsisSoilHealthTechSpecs_v1_smaller.pdf"),
+  run_models_afsis = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/Run_models_AfSIS.Rmd"),
+  ssa_litterquality = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/forcing_data/SSA_LitterQuality.R"),
+  try_categorical_traits = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/forcing_data/TRY_Categorical_Traits.csv"),
+  try_lign_filtered_data = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/forcing_data/TRY_LigN_filtered_data.csv"),
+  model_reference = file.path(source_folder,
+    "katierocci-SSA_soils_workshop_models-83631d4/forcing_data/afsis_ref_updated9.csv"),
+  field_guide_2010 = file.path(source_folder,
+    "ldsf.pdf"),
+  soil_supplement = file.path(source_folder,
+    "soil-7-305-2021-supplement.pdf"),
+  soil_paper = file.path(source_folder,
+    "soil-7-305-2021.pdf")
+)
+
+#QA Check
+source_files <- unlist(metadata$sources)
+if (!all(file.exists(source_files))) {
+  stop("Missing documentation file ", paste(source_files[!file.exists(source_files)],
+                                            collapse = ", "))
+}
+metadata$source_inventory <- list.files(source_folder, recursive = TRUE)
+knitr::kable(data.frame(Source = metadata$source_inventory))
+```
+
+## Reading data
+
+Each .csv file in the `r sd_path_name` folder contains spectral measurements. The number following `m` in a column name is its wavenumber in $\mathrm{cm^{-1}}$.
+
+The table below displays how many spectral samples were recorded for each country.
+
+```{r read-spectra}
+
+# Identify the country-level spectral .csv files.
 list_of_spectral <- list.files(
-  path = "./1_input/Spectral_Data", 
-  pattern = "*.csv", 
+  path = sd_path_name,
+  pattern = "\\.csv$",
   full.names = TRUE
 )
 
-# Stack all files on top of each other
-all_spectral <- list_of_spectral %>% 
-  map_df(~read_csv(.)) %>%
-  
-  # The original csv files have a column "Num" that only relates to the numerical ordering of soil samples relative to each csv. This becomes inherently arbitrary as each sample has a unique SSN. This line removes the Num column from each csv file.
-  select(-Num)%>%
-  
-  # The original "Zimbambwe.csv" file has a different country name from Sophie's spectral data. This line renames "Zimbambwe" to "Zimbabwe" and stores this new df in object "all_spectral_n".
-  mutate(Country = replace_values(Country,
-    from = "Zimbambwe",
-    to = "Zimbabwe"
-    )
+# Read the first header to identify the columns used by all country files.
+headers <- scan(
+  file = list_of_spectral[1],
+  what = character(),
+  sep = ",",
+  nlines = 1,
+  quiet = TRUE
+)
+if (!identical(headers[1:4], c("Num", "SSN", "Depth", "Country"))) {
+  stop("Review the identifier columns in the spectral input.")
+}
+spectral_bands <- headers[-(1:4)]
+wavenumbers <- as.numeric(sub("^m", "", spectral_bands))
+
+#QA Check
+if (anyNA(wavenumbers) || !all(startsWith(spectral_bands, "m"))) {
+  stop("Review unrecognized spectral column names.")
+}
+
+# Read each country's .csv and record its contribution to the input.
+metadata$input <- data.frame(
+  File = basename(list_of_spectral),
+  Records = integer(length(list_of_spectral))
+)
+
+all_spectral <- NULL
+for (i in seq_along(list_of_spectral)) {
+  country_table <- read.table(
+    file = list_of_spectral[i],
+    sep = ",",
+    header = TRUE,
+    colClasses = c("numeric", rep("character", 3),
+                   rep("numeric", length(spectral_bands)))
   )
+  if (!identical(names(country_table), headers)) {
+    stop("Unexpected column names in ", list_of_spectral[i])
+  }
+  metadata$input$Records[i] <- nrow(country_table)
+  all_spectral <- rbind(all_spectral, country_table)
+}
 
-# QC; if this chunk was executed as expected, the Country column should display "Zimbabwe" instead of "Zimbambwe". 
-all_spectral |> 
-  count(Country)
-
-
-```
-
-
-```{r 3}
-
-# 1. Path to the folder for sophie_data
-geochemfolder_path <- "./1_input/GeoChem_Data/"
-
-# 1. Load geochemical data that Sophie cleaned into an object called "geochem_data"
-geochem_data <- read.csv(paste0(geochemfolder_path, "afsis_ref_updated9.csv"))
-
-
-# 3. Assign geochem_data as anchor file. Add in all_spectral SSN's that are only present in geochem_data
-    spec_gc_rawcombined <- left_join(geochem_data, all_spectral)
-    
-# names(spec_gc_rawcombined)
-# 
-# spec_gc_rawcombined |>
-#   select(SSN, Country.y, Country.x, Depth.y, Depth.x, m601.7) |>
-#   filter(Country.x != Country.y)
-    
-summary(spec_gc_rawcombined$m601.7)
+# Remove within-file row numbers and correct the spectral country label.
+all_spectral$Num <- NULL
+all_spectral$Country[all_spectral$Country == "Zimbambwe"] <- "Zimbabwe"
+knitr::kable(metadata$input)
 
 ```
 
 
+## Combine the geochemical data and spectral data
+
+A match requires agreement on sample serial number (SSN), country, and depth. The geochemical data table determines which samples and which row order are retained.
+
+```{r join-geochemical-and-spectral-data}
+
+# Specify the path to the soil geochemical table.
+path <- "./1_input/GeoChem_Data/afsis_ref_updated9.csv"
+
+# Read the geochemistry and associated sample characteristics
+geochem_data <- read.table(
+  file = path,
+  sep = ",",
+  header = TRUE,
+  comment.char = "",
+  check.names = FALSE,
+  fill = TRUE,
+  quote = "\""
+)
+
+#QA Check
+
+metadata$reference_path <- path
+metadata$reference <- geochem_data
+metadata$spectral_paths <- list_of_spectral
+if (anyDuplicated(names(geochem_data)) || anyDuplicated(geochem_data$SSN)) {
+  stop("Review duplicate reference variables or sample numbers.")
+}
+
+# Retain the geochemistry records and attach matching spectral data.
+
+join_fields <- c("SSN", "Country", "Depth")
+
+spec_gc_rawcombined <- left_join(
+  geochem_data,
+  all_spectral,
+  by = join_fields,
+  relationship = "one-to-one"
+)
+
+# Identify geochemistry samples without a matching spectral record.
+unmatched_geochem <- anti_join(
+  geochem_data,
+  all_spectral,
+  by = join_fields
+)
+
+# Report the result of the aggregation.
+cat(
+  "Of ", nrow(geochem_data), " geochemistry samples, ",
+  nrow(unmatched_geochem), " had no matching spectral record. ",
+  "The combined table contains ", nrow(spec_gc_rawcombined), " rows.",
+  "\n\n",
+  sep = ""
+)
+
+```
+
+## Coverage and sample availability for future thesis analyses
+
+```{r coverage}
+# Record dimensions and match counts for the readme file.
+metadata$counts <- list(
+  reference = nrow(geochem_data), spectral = nrow(all_spectral),
+  unmatched = nrow(unmatched_geochem), rows = nrow(spec_gc_rawcombined),
+  columns = ncol(spec_gc_rawcombined), reference_columns = ncol(geochem_data),
+  countries = n_distinct(geochem_data$Country),
+  sites = nrow(distinct(geochem_data, Country, Site))
+)
+metadata$spectral_bands <- spectral_bands
+metadata$range <- range(wavenumbers)
+metadata$bounds <- c(range(geochem_data$Longitude, na.rm = TRUE),
+                     range(geochem_data$Latitude, na.rm = TRUE))
+field_date <- as.Date(geochem_data$Date, format = "%d-%m-%y")
+metadata$date_range <- range(field_date, na.rm = TRUE)
+metadata$date_missing <- sum(is.na(field_date))
+
+# Count samples with a full set of spectral_band values and selected soil properties.
+complete_mir <- complete.cases(spec_gc_rawcombined[spectral_bands])
+properties <- c("Am_Ox_Al", "Am_Ox_Fe", "Caex", "Clay_2um")
+available <- data.frame(
+  Country = geochem_data$Country,
+  Site = geochem_data$Site,
+  Depth = geochem_data$Depth,
+  Samples = 1L,
+  Full_MIR = as.integer(complete_mir),
+  MIR_and_properties = as.integer(
+    complete_mir & complete.cases(spec_gc_rawcombined[properties])
+  )
+)
+
+# Sum the sample counts within each site and depth, then by depth alone.
+counts <- available[c("Samples", "Full_MIR", "MIR_and_properties")]
+metadata$site <- aggregate(
+  x = counts, by = available[c("Country", "Site", "Depth")], FUN = sum
+)
+metadata$site <- metadata$site[order(metadata$site$Country,
+                                     metadata$site$Site,
+                                     metadata$site$Depth), ]
+row.names(metadata$site) <- NULL
+metadata$depth <- aggregate(x = counts, by = available["Depth"], FUN = sum)
+knitr::kable(metadata$depth)
+```
+
+The Full_MIR object counts samples with values at every MIR spectral channel. 
+
+The MIR_and_properties object counts those samples with recorded values for the "four soul propeties": oxalate-extractable Al, oxalate-extractable Fe, exchangeable Ca, and clay content. Zero is a recorded value. This aggregation does not filter out any samples (this will be investigated in future thesis analyses); It retains samples with missing properties.
+
+## Data visualization
+
+```{r sample-availability}
+metadata$vis <- list(path = "./4_product/visualization.pdf")
+
+# Open the PDF graphics device.
+cairo_pdf(filename = metadata$vis$path, width = 8, height = 6)
+
+# Show the two availability counts for each depth.
+barplot(
+  height = rbind(metadata$depth$Full_MIR, metadata$depth$MIR_and_properties),
+  names.arg = metadata$depth$Depth,
+  beside = TRUE,
+  col = c("#808080", "#4682B4"),
+  ylab = "Number of geochemical samples",
+  main = "Availability of MIR spectra and four soil properties",
+  ylim = c(0, max(metadata$depth$Samples) * 1.25),
+  legend.text = c("Complete MIR spectrum", "Complete MIR and four properties"),
+  args.legend = list(x = "top", bty = "n", horiz = TRUE)
+)
+invisible(dev.off())
+
+
+```
+
+Summary visualization written to *`r metadata$vis$path`*.
+
+## Write the data table
+
+```{r write-product}
+metadata$product_name <- product_name
+metadata$table <- list(path = paste0("./4_product/", product_name, ".csv"))
+metadata$product_columns <- names(spec_gc_rawcombined)
+metadata$storage <- vapply(spec_gc_rawcombined, typeof, character(1))
+stopifnot(identical(geochem_data$SSN, spec_gc_rawcombined$SSN))
+# Write the combined data table to the product folder.
+write.table(
+  x = spec_gc_rawcombined,
+  file = metadata$table$path,
+  qmethod = "double",
+  sep = ",",
+  row.names = FALSE
+)
+
+```
+
+Comma-delimited data table written to *`r metadata$table$path`*.
+
+```{r copy-notice}
+# Place a copy of the original archive notice alongside the data.
+notice_copied <- file.copy(
+  from = metadata$sources$mir_notice,
+  to = "./4_product/AfSIS_MIR_disclaimer.pdf",
+  overwrite = TRUE
+)
+if (!notice_copied) stop("Could not copy the MIR source notice.")
+```
+
+# Write incremental metadata
+
+```{r save-metadata}
+# Save incremental metadata for the next step in the workflow.
+path <- "./3_incremental/metadata.RData"
+saveRDS(object = metadata, file = path)
+```
+
+Incremental metadata written to *`r path`*.
+
+# System information
+  
+```{r}
+
+# Concatenate markdown code with the formatted system time to produce
+#   text in the report specifying the time the report was rendered.
+cat(
+  "*This report was rendered by Rmarkdown on ",
+  format.POSIXct(x = Sys.time(), format = "%e %B %Y %H:%M"),
+  ".*",
+  sep = ""
+)
+
+```
+
+```{r}
+
+# Render the session information formatted in markdown as code
+cat("```\n")
+print(sessionInfo())
+cat("\n```\n\n")
+
+```

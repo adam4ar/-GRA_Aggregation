@@ -1,0 +1,1 @@
+Before running any scripts, your RStudio must be set to "Current Working Directory", or else the scripts will not work. To do this, open the project file, open the 1_processing.Rmd and 2_metadata.Rmd files, open the Knit dropdown menu in the Source pane toolbar, click on Knit Directory, and click on Current Working Directory.

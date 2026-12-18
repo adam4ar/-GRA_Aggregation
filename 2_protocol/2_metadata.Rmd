@@ -1,0 +1,375 @@
+---
+pagetitle: "Aggregation Metadata"
+---
+
+```{r}
+#| include: FALSE
+# Setting the include chunk option to false will prevent this chunk from
+#   having any effect on the rendered report
+
+# Set the default value of the echo chunk option to false to prevent code
+#   from being echoed to the report unless it is explicitly overridden
+#   in a given chunk.
+# Set the default value of the results chunk option to "asis" to prevent any
+#   text sent to output within the chunk from being reformatted before being
+#   interpreted as markdown.
+knitr::opts_chunk$set(echo = FALSE, results = "asis")
+
+# Read the incremental metadata generated earlier in the workflow
+metadata <- readRDS(file = "./3_incremental/metadata.RData")
+```
+
+
+```{r work-in-progress}
+# #| include: FALSE
+# # Keep the names and order used in the original reference table.
+# reference <- metadata$reference
+# sources <- metadata$sources
+# variables <- names(reference)
+# stopifnot(!anyDuplicated(variables), all(file.exists(unlist(sources))))
+# 
+# # Describe files written during processing.
+# metadata$table$format <- "Text file with comma-delimited tabular data"
+# metadata$table$description <- paste(
+#   "AfSIS reference soil geochemistry and corresponding",
+#   "mid-infrared spectral measurements."
+# )
+# metadata$vis$format <- "PDF"
+# metadata$vis$description <- paste(
+#   "Number of reference samples with a complete MIR spectrum and the",
+#   "subset with all four selected soil properties, by depth."
+# )
+
+```
+
+
+```{r}
+# Create vector for holding the current section number for each level
+#   of section headings.
+# This sets the first element of the vector to one, corresponding to the
+#   first first-level section header
+secnums <- 1
+# Paste a period after the section number for inclusion of the number in
+#   the header.
+nums <- paste0(secnums[1], ".")
+```
+# `r nums` Title
+
+African Soil Information Service (AfSIS) Phase I soil geochemistry data assembled by von Fromm et al. 2026 and the full AfSIS Phase I mid-infrared (MIR) spectral data
+
+
+```{r}
+secnums[1] <- secnums[1] + 1
+nums <- paste0(secnums[1], ".", collapse = "")
+```
+# `r nums` General summary
+
+```{r}
+secnums[2] <- 1
+nums <- paste0(secnums[1:2], ".", collapse = "")
+```
+## `r nums` Abstract
+
+This document describes the metadata behind the code that aggregates the (AfSIS) Phase I soil geochemistry data assembled by von Fromm et al. 2026 and the full AfSIS Phase I mid-infrared (MIR) spectral data. The data product is 
+`./4_product/afsis_geochemistry_mir.csv`. Each row represents one geochemical sample at one depth. Geochemical attributes occupy the first `r metadata$counts$reference_columns` columns. The next `r length(metadata$spectral_bands)` columns contain the MIR response at individual
+  wavenumbers. The output contains `r metadata$counts$rows` rows and
+  `r metadata$counts$columns` columns. It includes detailed documentation of the original sources and variable descriptions. This data product is intended to facilitate an informed and data-friendly product for further thesis analyses.
+
+
+The `./4_product/visualization.pdf` data product identifies which geochemical samples have both a spectrum
+  and the four soil properties of interest (oxalate-extractable Fe/Al, exchangeable Ca, clay content) for subsequent thesis analyses. The availability tables below identify usable samples by site and
+  depth. Some samples have been observed to contain a complete spectrum and still lack a specific geochemical measurement. The product preserves these distinctions for later selection of an analysis.
+
+
+
+```{r}
+secnums[2] <- secnums[2] + 1
+nums <- paste0(secnums[1:2], ".", collapse = "")
+```
+## `r nums` Keywords
+
+**No thesaurus:** Africa Soil Information Service, sub-Saharan Africa, soil
+  geochemistry, soil mineralogy, mid-infrared spectroscopy, sample matching, soil
+  organic matter.
+
+
+```{r}
+secnums[1] <- secnums[1] + 1
+nums <- paste0(secnums[1], ".", collapse = "")
+```
+# `r nums` Coverage
+
+
+```{r}
+secnums[2] <- 1
+nums <- paste0(secnums[1:2], ".", collapse = "")
+```
+## `r nums` Geographic coverage
+
+The reference data cover `r metadata$counts$sites` country–site combinations
+  in `r metadata$counts$countries` countries. The limits of the recorded
+  sample coordinates are `r round(metadata$bounds[1], 4)` to
+  `r round(metadata$bounds[2], 4)` degrees longitude and
+  `r round(metadata$bounds[3], 4)` to `r round(metadata$bounds[4], 4)` degrees
+  latitude. Coordinates describe sampled locations within sentinel sites. The
+  spatial reference datum is unspecified in the original .csv files.
+
+
+```{r}
+secnums[2] <- secnums[2] + 1
+nums <- paste0(secnums[1:2], ".", collapse = "")
+```
+## `r nums` Depth and data availability
+
+The AfSIS depth classes are Topsoil (0–20 cm) and Subsoil (20–50 cm).
+  **Samples** counts retained geochemical rows. **Full_MIR** counts rows with a
+  recorded value at every channel. **MIR_and_properties** counts rows with a
+  full spectrum and values in all four selected fields: `Am_Ox_Al`, `Am_Ox_Fe`,
+  `Caex` and `Clay_2um`. These counts describe data coverage. Analytical
+  suitability depends on the intended comparison.
+
+```{r}
+knitr::kable(metadata$depth)
+```
+
+<details>
+<summary>View sample availability by country, sentinel site and depth</summary>
+
+```{r}
+knitr::kable(metadata$site, format = "html")
+```
+
+</details>
+
+
+```{r}
+secnums[2] <- secnums[2] + 1
+nums <- paste0(secnums[1:2], ".", collapse = "")
+```
+## `r nums` Temporal coverage
+
+The earliest and latest recorded field dates are
+  `r format(metadata$date_range[1], "%d %B %Y")` and
+  `r format(metadata$date_range[2], "%d %B %Y")`. The geochemical .csv file lacks a
+  usable field date for `r metadata$date_missing` samples. Dates were
+  interpreted as day, month, and two-digit year for this summary. The CSV
+  retains the source date strings. Laboratory scan dates are unspecified for
+  individual records.
+
+
+```{r}
+secnums[1] <- secnums[1] + 1
+nums <- paste0(secnums[1], ".", collapse = "")
+```
+# `r nums` Data entities
+
+
+```{r}
+secnums[2] <- 1
+nums <- paste0(secnums[1:2], ".", collapse = "")
+```
+## `r nums` Reference soil aggregation
+
+
+```{r}
+secnums[3] <- 1
+nums <- paste0(secnums[1:3], ".", collapse = "")
+```
+### `r nums` Data table
+
+Path: [`r basename(metadata$table$path)`](`r basename(metadata$table$path)`)
+
+Format: `r metadata$table$format`
+
+`r metadata$table$description` Use `SSN` to identify a sample and `Country` and
+  `Depth` to check its context. Values occur on the source scales. Missing values in R are represented as `NA`. Blank source text may remain empty. The
+  pipeline retains recorded zeroes and signed values, including negative
+  laboratory values.
+
+
+
+```{r}
+secnums[3] <- secnums[3] + 1
+nums <- paste0(secnums[1:3], ".", collapse = "")
+```
+### `r nums` Summary visualization
+
+Path: [visualization.pdf](`r basename(metadata$vis$path)`)
+
+Format: `r metadata$vis$format`
+
+`r metadata$vis$description`
+
+```{r}
+secnums[2] <- secnums[2] + 1
+nums <- paste0(secnums[1:2], ".", collapse = "")
+```
+## `r nums` Readme file
+
+Path: *./4_product/readme.html*
+
+Format: HTML document with a floating table of contents. Links to local files
+  assume the pipeline folders remain together.
+
+
+```{r}
+secnums[1] <- secnums[1] + 1
+nums <- paste0(secnums[1], ".", collapse = "")
+```
+# `r nums` Methods
+
+
+```{r}
+secnums[2] <- 1
+nums <- paste0(secnums[1:2], ".", collapse = "")
+```
+## `r nums` Measurement methods
+
+
+```{r}
+secnums[3] <- 1
+nums <- paste0(secnums[1:3], ".", collapse = "")
+```
+### `r nums` Soil sampling and laboratory properties
+
+AfSIS used the Land Degradation Surveillance Framework to organize sampling by
+  sentinel site, cluster, plot and depth. The reference compilation
+  incorporates laboratory and field observations along with derived
+  environmental covariates. Their spatial support differs. The plot observations
+  may recur at both depths. A mineral estimate can refer to the material
+  identified by `SSN.XRPD`. That identifier can differ from the row's `SSN`.
+  The pipeline retains the mineral assignment from the original geochemical .csv file.
+  [Sampling and soil chemistry](https://doi.org/10.5194/soil-7-305-2021) ·
+  [Mineralogy and radiocarbon](https://doi.org/10.1111/gcb.17089)
+
+The source laboratory used acid ammonium oxalate extraction for Al and Fe and
+  cobalt hexamine extraction for exchangeable cations. In the dictionary these
+  quantities have different units: mg/kg for oxalate-extractable metals and
+  cmol of charge/kg for exchangeable cations. Particle-size fields identify
+  cumulative fractions below their named thresholds. `Clay_2um` and `Clay_8um`,
+  for example, overlap and should not be added.
+  [Source variable descriptions](../1_input/Variable_Description_Sources/Variables_Description.tab)
+  · [AfSIS wet chemistry](https://doi.org/10.34725/DVN/66BFOB)
+
+
+```{r}
+secnums[3] <- secnums[3] + 1
+nums <- paste0(secnums[1:3], ".", collapse = "")
+```
+### `r nums` Mid-infrared spectroscopy
+
+The AfSIS Phase I archive describes spectra acquired at the ICRAF Soil and Plant
+  Spectroscopy Laboratory in Nairobi using a Bruker Tensor 27 FT-IR instrument
+  with a high-throughput sampling extension. The retained channels run from
+  `r max(metadata$range)` to `r min(metadata$range)` $\mathrm{cm^{-1}}$ in source order. The
+  source CSV headers identify the channel axis. A unit for the exported intensity
+  values could not be verified from those headers. Values are directly without any preprocessing conducted.
+  [AfSIS MIR archive](https://doi.org/10.34725/DVN/QXCWP1) ·
+  [Archive notice](AfSIS_MIR_disclaimer.pdf)
+
+
+```{r}
+secnums[2] <- secnums[2] + 1
+nums <- paste0(secnums[1:2], ".", collapse = "")
+```
+## `r nums` Data processing methods
+
+
+
+
+
+```{r}
+secnums[3] <- secnums[3] + 1
+nums <- paste0(secnums[1:3], ".", collapse = "")
+```
+### `r nums` Contents of 2_protocol/
+
+  
+Open `2_protocol.Rproj` in RStudio. The project profile sets the working
+  directory to the pipeline root. With R, dplyr (1.1.1 or later), knitr,
+  rmarkdown and Pandoc available, run the following commands in order.
+
+```r
+source("2_protocol/1_processing.R")
+source("2_protocol/2_metadata.R")
+```
+
+The first script renders `1_processing.Rmd`. It combines the country-specific spectral files,
+  removes the within-file row number, and changes the missspelled "Zimbambwe" to "Zimbabwe".
+  A one-to-one left join uses SSN, Country, and Depth. All reference rows
+  remain in their original order. The script saves the source paths and
+  processing results for the metadata step.
+
+The second script renders `2_metadata.Rmd`. It assigns the upstream names,
+  properties, forms, entities, methods, and references. It then writes and reads
+  the incremental attributes. It adds an entry for each MIR channel and
+  checks the complete dictionary against the exported table header.
+
+```{r}
+secnums[3] <- secnums[3] + 1
+nums <- paste0(secnums[1:3], ".", collapse = "")
+```
+
+# `r nums` Personnel and roles
+
+
+```{r}
+secnums[2] <- 1
+nums <- paste0(secnums[1:2], ".", collapse = "")
+```
+## `r nums` Creators
+
+Adam Abdur-Rahman assembled the data product for the LRES_511 course at Montana State University, under the supervision of Dr. Robert Payn and Dr. Sophie von Fromm. The upstream studies and repositories below identify the
+  original data creators.
+
+
+```{r}
+secnums[2] <- secnums[2] + 1
+nums <- paste0(secnums[1:2], ".", collapse = "")
+```
+## `r nums` Associated parties
+
+- **AfSIS and World Agroforestry (ICRAF)** conducted field sampling and the MIR archive.
+- **World Agroforestry and Rothamsted Research** contributed the original wet-chemistry data.
+- **von Fromm et al. (2026)** assembled the geochemical dataset.
+- **Rob Payn** provided guidance through [LRES 511](https://catalog.montana.edu/coursedescriptions/lres/).
+
+
+```{r}
+secnums[2] <- secnums[2] + 1
+nums <- paste0(secnums[1:2], ".", collapse = "")
+```
+## `r nums` Contacts
+
+Adam Abdur-Rahman is the primary contact for this project. [Adam Abdur-Rahman contact](https://web.archive.org/web/20261211224451/https://landresources.montana.edu/grad/currentgrads.html) 
+
+
+```{r}
+secnums[1] <- secnums[1] + 1
+nums <- paste0(secnums[1], ".", collapse = "")
+```
+# `r nums` System information
+
+
+  
+```{r}
+
+# Concatenate markdown code with the formatted system time to produce
+#   text in the report specifying the time the report was rendered.
+cat(
+  "*This report was rendered by Rmarkdown on ",
+  format.POSIXct(x = Sys.time(), format = "%e %B %Y %H:%M"),
+  ".*",
+  sep = ""
+)
+
+```
+
+```{r}
+
+# Render the session information formatted in markdown as code
+cat("```\n")
+print(sessionInfo())
+cat("\n```\n\n")
+
+```
